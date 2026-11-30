@@ -8,10 +8,15 @@ from mistralai.client.models import (
     TranscriptionStreamDone,
     TranscriptionStreamTextDelta,
 )
+import os, certifi
+os.environ["SSL_CERT_FILE"] = certifi.where()
+
+
+client = Mistral(api_key="mstrl_XdxCqJ9552muPOywIoYt90vmgt7PkChd_3Htu1r")
+
 
 SAMPLE_RATE = 16000
 CHUNK_MS = 100 
-client = Mistral(api_key="mstrl_CGZ1BzrDG2cnmZsNyh5937Hvxikgn8IA_2ABWBD")
 
 
 async def mic_chunks():
@@ -43,7 +48,7 @@ async def main():
     ):
         if isinstance(event, TranscriptionStreamTextDelta):
             
-            if event.text == "." or event.text == "?" :
+            if event.text[-1] == '.' or event.text[-1] == '?' or len(phrase.split()) > 15 :
                 phrase += event.text
                 yield phrase
                 phrase = ""
@@ -58,7 +63,7 @@ async def main():
 async def consume_main():
     async for phrase_victime in main():
         trad_fr = client.chat.complete(
-            model="mistral-small-latest",
+            model="mistral-medium-latest",
             messages=[
                 {"role": "system", "content": "Tu es un traducteur. Traduis en français sans commentaire."},
                 {"role": "user", "content": phrase_victime}
@@ -70,3 +75,4 @@ async def consume_main():
 asyncio.run(consume_main())
 
 #print(event.text, end="", flush=True)
+#event.text == "." or event.text == "?" :
