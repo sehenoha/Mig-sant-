@@ -102,6 +102,8 @@ while True :
                 model="mistral-small-latest",
                 messages=[
                     {"role": "system", "content": "Tu es un traducteur. Traduis en français sans commentaire."},
+                    {"role": "user", "content": "Translate what I'm saying"},
+                    {"role": "assistant", "content": "Traduis ce que je suis en train de dire"},
                     {"role": "user", "content": phrase_victime}
                 ]
             )
@@ -115,7 +117,7 @@ while True :
 
             audio_fr = client.audio.speech.complete(
             model="voxtral-mini-tts-3",
-            input=phrase_fr,
+            input=f"[pace=very-fast]{phrase_fr}",
             voice_id="voice_3137",
             response_format="mp3",
             stream=False,
@@ -174,15 +176,23 @@ while True :
 
             audio_etranger = client.audio.speech.complete(
             model="voxtral-mini-tts-3",
-            input=phrase_trad,
+            input=f"[pace=fast]{phrase_trad}",
             voice_id=id_v,
             response_format="mp3",
             stream=False,
         )
-            with open("pour_victime.mp3", "wb") as f:
-                f.write(base64.b64decode(audio_etranger.audio_data))
-            opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.call([opener, "pour_victime.mp3"])
+
+            await audios.put(audio_etranger)
+            print(audios.qsize())
+            
+            while not audios.empty():
+                print("témoin")
+                audio=await asyncio.wait_for(audios.get(), timeout=0.1)
+                with open("pour_victime.mp3", "wb") as f:
+                    f.write(base64.b64decode(audio.audio_data))
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.call([opener, "pour_victime.mp3"])
+                await asyncio.sleep(mutagen_length("pour_victime.mp3"))
         return traducting 
 
 
