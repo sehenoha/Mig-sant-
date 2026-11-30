@@ -16,6 +16,9 @@ import subprocess, sys
 import asyncio
 import wave
 
+import threading
+from mutagen.mp3 import MP3
+
 #print(1)
 
 client = Mistral(api_key="mstrl_YI5TR0dOeGZk5RRVqgGXp9QmDcJpmQbA_19wp6l")
@@ -23,6 +26,13 @@ SAMPLE_RATE = 16000
 CHUNK_MS = 100
 
 #print(2)
+def mutagen_length(path):
+    try:
+        audio = MP3(path)
+        length = audio.info.length
+        return length
+    except:
+        return None
 
 async def mic_chunks(stop_event):
     loop = asyncio.get_running_loop()
@@ -82,7 +92,7 @@ async def main(qui_parle):
 while True :
     print(1)
     #Speech to text victime et traduction
-
+    audios=asyncio.Queue()
     async def consume_main_vic(qui_parle):
         traducting=""
         texte_final=""
@@ -109,24 +119,27 @@ while True :
             voice_id="voice_3137",
             response_format="mp3",
             stream=False,
-        )
-            with open("pour_victime.mp3", "wb") as f:
-                f.write(base64.b64decode(audio_fr.audio_data))
-            opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.call([opener, "pour_victime.mp3"])
+            )
+            await audios.put(audio_fr)
+            print(audios.qsize())
         
+            while not audios.empty():
+                print("témoin")
+                audio=await asyncio.wait_for(audios.get(), timeout=0.1)
+                with open("pour_med.mp3", "wb") as f:
+                    f.write(base64.b64decode(audio.audio_data))
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.call([opener, "pour_med.mp3"])
+                await asyncio.sleep(mutagen_length("pour_med.mp3"))
+        
+
         return texte_final,traducting 
 
 
     text_victime_original, trad_victime = asyncio.run(consume_main_vic("Victime"))
     print(f"Traduction (victime):{trad_victime}")
 
-
-    
-   
-    
-    
-    #Speech to text med
+#Speech to text med
     detect_langue = client.chat.complete(
         model="mistral-small-latest",
         messages=[
