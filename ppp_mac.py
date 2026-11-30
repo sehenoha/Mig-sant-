@@ -16,13 +16,9 @@ import subprocess, sys
 import asyncio
 import wave
 
-#print(1)
-
-client = Mistral(api_key="mstrl_CGZ1BzrDG2cnmZsNyh5937Hvxikgn8IA_2ABWBD")
+client = Mistral(api_key="")
 SAMPLE_RATE = 16000
 CHUNK_MS = 100
-
-#print(2)
 
 async def mic_chunks(stop_event):
     loop = asyncio.get_running_loop()
@@ -65,9 +61,10 @@ async def main(qui_parle):
     ):
         if isinstance(event, TranscriptionStreamTextDelta):
             print(event.text, end="", flush=True)
-            if event.text == "." or event.text == "?" :
+            if event.text[-1]=="." or event.text[-1]=="?" :
                 phrase += event.text
                 yield phrase
+                print(len(phrase))
                 phrase = ""
             else :
                 phrase += event.text
@@ -103,9 +100,12 @@ while True :
 
     text_victime_original, trad_victime = asyncio.run(consume_main_vic("Victime"))
 
+
     
     #Text to speech victime
-    print(2)
+    print(4)
+    print(trad_victime)
+    print(2) 
     audio_fr = client.audio.speech.complete(
         model="voxtral-mini-tts-3",
         input=trad_victime,
@@ -118,7 +118,6 @@ while True :
     
     opener = "open" if sys.platform == "darwin" else "xdg-open"
     subprocess.call([opener, "pour_med.mp3"])
-    
     
     
     
@@ -143,7 +142,8 @@ while True :
                 messages=[
                     {"role": "system", "content": f"Tu es un traducteur. Traduis le texte de l'utilisateur en la langue dont le code iso639-1 {langue_victime}. Ne renvoie que la traduction, sans commentaire."},
                     {"role": "user", "content": phrase_med}
-                ]
+                ],
+                temperature=0
             )
             phrase_trad = trad.choices[0].message.content
             print("\n")
